@@ -22,12 +22,12 @@ jobs:
       - name: Build release app
         run: scripts/build-app.sh release
       - name: Verify bundle signature
-        run: codesign --verify --deep --strict --verbose=2 '.build/Gotify Swift Dev.app'
+        run: codesign --verify --deep --strict --verbose=2 '.build/Gotify Desktop.app'
       - name: Package ad-hoc-signed build
-        run: ditto -c -k --sequesterRsrc --keepParent '.build/Gotify Swift Dev.app' .build/Gotify-Swift-Dev-macOS-arm64.zip
+        run: scripts/create-dmg.sh '.build/Gotify Desktop.app' .build/Gotify-Desktop-macOS-arm64.dmg
       - uses: actions/upload-artifact@v4
         with:
-          name: Gotify-Swift-Dev-macOS-arm64
-          path: .build/Gotify-Swift-Dev-macOS-arm64.zip
+          name: Gotify-Desktop-macOS-arm64
+          path: .build/Gotify-Desktop-macOS-arm64.dmg
           if-no-files-found: error
           retention-days: 7

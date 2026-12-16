@@ -19,7 +19,7 @@ def run(*args):
 
 
 def main():
-    bundle = ROOT / '.build/Gotify Swift Dev.app'
+    bundle = ROOT / '.build/Gotify Desktop.app'
     if not bundle.exists():
         subprocess.check_call([str(ROOT / 'scripts/build-app.sh'), 'release'])
     identity = 'net.gotify.desktop.demo.' + uuid.uuid4().hex

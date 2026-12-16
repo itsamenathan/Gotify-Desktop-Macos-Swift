@@ -19,7 +19,7 @@ Screenshots show a disposable local server and sample messages. The app also sup
 
 ## Download
 
-Open **Releases** on this repository's GitHub page and download the macOS arm64 ZIP from the latest release. Unzip it and move the app to Applications. The app is ad-hoc signed, so follow the [downloaded build instructions](#opening-a-downloaded-build) if macOS blocks it.
+Open **Releases** on this repository's GitHub page and download the macOS arm64 DMG from the latest release. Open it and drag Gotify Desktop onto Applications. The app is ad-hoc signed, so follow the [downloaded build instructions](#opening-a-downloaded-build) if macOS blocks it.
 
 Releases are not copied automatically when you fork a repository. See [publishing releases from a fork](#publishing-releases-from-a-fork) to make downloads available on your fork.
 
@@ -29,7 +29,7 @@ You need an Apple silicon Mac running macOS 14 or later, with Xcode and a Swift 
 
 ```sh
 scripts/build-app.sh release
-open '.build/Gotify Swift Dev.app'
+open '.build/Gotify Desktop.app'
 ```
 
 Use `scripts/build-app.sh debug` for a debug build. You can also double-click [Launch Gotify.command](Launch%20Gotify.command) in Finder. It builds the app if the bundle is missing. The script creates an ad-hoc-signed development bundle in `.build`, separate from the older Tauri application and its data.
@@ -42,12 +42,12 @@ After setup, the app starts in the menu bar by default. Left-click the Gotify go
 
 Builds created on your own Mac usually open without the download warning. GitHub Actions artifacts are ad-hoc signed and have not been notarized by Apple, so macOS may block a downloaded copy.
 
-1. Download the ZIP from a GitHub Release or the artifact from a successful GitHub Actions run. Unzip it and move **Gotify Swift Dev.app** to Applications. Actions artifacts contain an additional ZIP.
+1. Download the DMG from a GitHub Release and open it. Drag **Gotify Desktop.app** onto the Applications shortcut, then eject the disk image. GitHub Actions artifacts are ZIP files that contain the DMG. If you already have an app named Gotify Desktop in Applications, Finder may ask to replace it. Check which app you want to keep before replacing it.
 2. Try opening the app. If macOS blocks it, open **System Settings → Privacy & Security**, scroll to the security section, and choose **Open Anyway**. Confirm when macOS asks. On macOS versions that support it, you can also Control-click the app in Finder and choose **Open**.
 3. If macOS still reports that the app is damaged, and you trust the source of the download, remove its quarantine attribute in Terminal and open it again.
 
    ```sh
-   xattr -dr com.apple.quarantine "/Applications/Gotify Swift Dev.app"
+   xattr -dr com.apple.quarantine "/Applications/Gotify Desktop.app"
    ```
 
    Adjust the path if you installed the app somewhere else. Removing quarantine bypasses this download check for that copy, so only do this for a build you trust. A newly downloaded build may need the same steps again.
@@ -81,7 +81,7 @@ scripts/test-live-server.sh
 
 The live-server test needs Docker and Node.js. It creates a disposable Gotify 2.9.0 server and checks authentication, path-prefix routing, pagination, streaming, and deletion. Two optional tests can be run with `GOTIFY_TEST_KEYCHAIN=1` and `GOTIFY_TEST_PUBLIC_PREVIEW=1` respectively.
 
-GitHub Actions runs the unit tests, builds the release app on an Apple silicon runner, verifies the ad-hoc signature, and uploads a zipped build artifact. The Docker-backed live-server test is run locally and is not part of that workflow. See [stress results](docs/stress-results.md) for the recorded workload and limits of the leak check. To repeat the stress run, build a release bundle and run `python3 scripts/stress.py` with Docker and Xcode command line tools available.
+GitHub Actions runs the unit tests, builds the release app on an Apple silicon runner, verifies the ad-hoc signature, and uploads a disk image as a build artifact. The Docker-backed live-server test is run locally and is not part of that workflow. See [stress results](docs/stress-results.md) for the recorded workload and limits of the leak check. To repeat the stress run, build a release bundle and run `python3 scripts/stress.py` with Docker and Xcode command line tools available.
 
 ## Publishing releases from a fork
 
@@ -92,7 +92,7 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-The release workflow tests and builds the Apple silicon app, then creates a GitHub Release on the repository where the tag was pushed. It includes the app ZIP and a SHA-256 checksum. It uses GitHub's built-in token and requests `contents: write`; organization policies may restrict that permission. GitHub does not copy releases into forks, and Actions may need to be enabled explicitly for a fork. Change the version tag for each new release. These builds are ad-hoc signed and are not notarized.
+The release workflow tests and builds the Apple silicon app, then creates a GitHub Release on the repository where the tag was pushed. It includes the drag-to-Applications DMG and a SHA-256 checksum. It uses GitHub's built-in token and requests `contents: write`; organization policies may restrict that permission. GitHub does not copy releases into forks, and Actions may need to be enabled explicitly for a fork. Change the version tag for each new release. These builds are ad-hoc signed and are not notarized.
 
 ## Signing and limitations
 

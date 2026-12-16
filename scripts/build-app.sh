@@ -8,7 +8,7 @@ case "$mode" in
 esac
 swift build -c "$mode" --arch arm64
 bin_path=$(swift build -c "$mode" --arch arm64 --show-bin-path)
-app_path="$PWD/.build/Gotify Swift Dev.app"
+app_path="$PWD/.build/Gotify Desktop.app"
 mkdir -p "$app_path/Contents/MacOS" "$app_path/Contents/Resources"
 cp Resources/Info.plist "$app_path/Contents/Info.plist"
 cp Resources/AppIcon.icns "$app_path/Contents/Resources/AppIcon.icns"

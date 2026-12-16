@@ -27,14 +27,14 @@ jobs:
         shell: bash
         run: |
           scripts/build-app.sh release
-          app='.build/Gotify Swift Dev.app'
+          app='.build/Gotify Desktop.app'
           version="${GITHUB_REF_NAME#v}"
           plutil -replace CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
           plutil -replace CFBundleVersion -string "$GITHUB_RUN_NUMBER" "$app/Contents/Info.plist"
           codesign --force --deep --sign - "$app"
           codesign --verify --deep --strict --verbose=2 "$app"
-          archive="Gotify-Swift-Dev-${GITHUB_REF_NAME}-macOS-arm64.zip"
-          ditto -c -k --sequesterRsrc --keepParent "$app" ".build/$archive"
+          archive="Gotify-Desktop-${GITHUB_REF_NAME}-macOS-arm64.dmg"
+          scripts/create-dmg.sh "$app" ".build/$archive"
           (cd .build && shasum -a 256 "$archive" > "$archive.sha256")
       - name: Publish release
         shell: bash
@@ -42,9 +42,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > .build/release-notes.md <<EOF_NOTES
-          Apple silicon, macOS 14 or later. This early release is ad-hoc signed and is not notarized. macOS may block the downloaded app. See the [opening instructions](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}#opening-a-downloaded-build) before running it.
+          Apple silicon, macOS 14 or later. Open the DMG and drag Gotify Desktop to Applications. This early release is ad-hoc signed and is not notarized. macOS may block the downloaded app. See the [opening instructions](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}#opening-a-downloaded-build) before running it.
           EOF_NOTES
-          archive="Gotify-Swift-Dev-${GITHUB_REF_NAME}-macOS-arm64.zip"
+          archive="Gotify-Desktop-${GITHUB_REF_NAME}-macOS-arm64.dmg"
           gh release create "$GITHUB_REF_NAME" ".build/$archive" ".build/$archive.sha256" \
             --verify-tag --title "Gotify Desktop $GITHUB_REF_NAME" \
             --notes-file .build/release-notes.md --generate-notes

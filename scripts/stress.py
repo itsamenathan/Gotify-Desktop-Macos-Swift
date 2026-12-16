@@ -69,7 +69,7 @@ sp.check_call(build)
 with tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp)
     app=root/'Stress.app'
-    shutil.copytree('.build/Gotify Swift Dev.app',app)
+    shutil.copytree('.build/Gotify Desktop.app',app)
     shutil.copy2(Path(run(*build,'--show-bin-path'))/'GotifyDesktop',app/'Contents/MacOS/GotifyDesktop')
     identity='net.gotify.desktop.stress.'+uuid.uuid4().hex
     run('plutil','-replace','CFBundleIdentifier','-string',identity,str(app/'Contents/Info.plist'))
