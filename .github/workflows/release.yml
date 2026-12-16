@@ -1,0 +1,50 @@
+name: Publish macOS release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate version tag
+        shell: bash
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Use a version tag such as v0.1.0.' >&2
+            exit 1
+          fi
+      - name: Run unit tests
+        run: swift test
+      - name: Build and package
+        shell: bash
+        run: |
+          scripts/build-app.sh release
+          app='.build/Gotify Swift Dev.app'
+          version="${GITHUB_REF_NAME#v}"
+          plutil -replace CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
+          plutil -replace CFBundleVersion -string "$GITHUB_RUN_NUMBER" "$app/Contents/Info.plist"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          archive="Gotify-Swift-Dev-${GITHUB_REF_NAME}-macOS-arm64.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$app" ".build/$archive"
+          (cd .build && shasum -a 256 "$archive" > "$archive.sha256")
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > .build/release-notes.md <<EOF_NOTES
+          Apple silicon, macOS 14 or later. This early release is ad-hoc signed and is not notarized. macOS may block the downloaded app. See the [opening instructions](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}#opening-a-downloaded-build) before running it.
+          EOF_NOTES
+          archive="Gotify-Swift-Dev-${GITHUB_REF_NAME}-macOS-arm64.zip"
+          gh release create "$GITHUB_REF_NAME" ".build/$archive" ".build/$archive.sha256" \
+            --verify-tag --title "Gotify Desktop $GITHUB_REF_NAME" \
+            --notes-file .build/release-notes.md --generate-notes

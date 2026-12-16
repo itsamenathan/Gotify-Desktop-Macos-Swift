@@ -17,6 +17,12 @@ Screenshots show a disposable local server and sample messages. The app also sup
 - System, Light, Dark, Dracula, and Alucard appearances. System follows macOS automatically.
 - A client token stored in macOS Keychain, with HTTP and HTTPS support including local servers and path prefixes.
 
+## Download
+
+Open **Releases** on this repository's GitHub page and download the macOS arm64 ZIP from the latest release. Unzip it and move the app to Applications. The app is ad-hoc signed, so follow the [downloaded build instructions](#opening-a-downloaded-build) if macOS blocks it.
+
+Releases are not copied automatically when you fork a repository. See [publishing releases from a fork](#publishing-releases-from-a-fork) to make downloads available on your fork.
+
 ## Build and run
 
 You need an Apple silicon Mac running macOS 14 or later, with Xcode and a Swift 5.9 or newer toolchain.
@@ -36,7 +42,7 @@ After setup, the app starts in the menu bar by default. Left-click the Gotify go
 
 Builds created on your own Mac usually open without the download warning. GitHub Actions artifacts are ad-hoc signed and have not been notarized by Apple, so macOS may block a downloaded copy.
 
-1. Download the build artifact from a successful GitHub Actions run, unzip it, and move **Gotify Swift Dev.app** to Applications.
+1. Download the ZIP from a GitHub Release or the artifact from a successful GitHub Actions run. Unzip it and move **Gotify Swift Dev.app** to Applications. Actions artifacts contain an additional ZIP.
 2. Try opening the app. If macOS blocks it, open **System Settings → Privacy & Security**, scroll to the security section, and choose **Open Anyway**. Confirm when macOS asks. On macOS versions that support it, you can also Control-click the app in Finder and choose **Open**.
 3. If macOS still reports that the app is damaged, and you trust the source of the download, remove its quarantine attribute in Terminal and open it again.
 
@@ -76,6 +82,17 @@ scripts/test-live-server.sh
 The live-server test needs Docker and Node.js. It creates a disposable Gotify 2.9.0 server and checks authentication, path-prefix routing, pagination, streaming, and deletion. Two optional tests can be run with `GOTIFY_TEST_KEYCHAIN=1` and `GOTIFY_TEST_PUBLIC_PREVIEW=1` respectively.
 
 GitHub Actions runs the unit tests, builds the release app on an Apple silicon runner, verifies the ad-hoc signature, and uploads a zipped build artifact. The Docker-backed live-server test is run locally and is not part of that workflow. See [stress results](docs/stress-results.md) for the recorded workload and limits of the leak check. To repeat the stress run, build a release bundle and run `python3 scripts/stress.py` with Docker and Xcode command line tools available.
+
+## Publishing releases from a fork
+
+Enable GitHub Actions on your fork, then push a version tag from the commit you want to release. The tag must use the form `vMAJOR.MINOR.PATCH`.
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The release workflow tests and builds the Apple silicon app, then creates a GitHub Release on the repository where the tag was pushed. It includes the app ZIP and a SHA-256 checksum. It uses GitHub's built-in token and requests `contents: write`; organization policies may restrict that permission. GitHub does not copy releases into forks, and Actions may need to be enabled explicitly for a fork. Change the version tag for each new release. These builds are ad-hoc signed and are not notarized.
 
 ## Signing and limitations
 
