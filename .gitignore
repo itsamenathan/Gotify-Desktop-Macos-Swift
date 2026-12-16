@@ -60,3 +60,12 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Local macOS files and generated output
+.DS_Store
+.swiftpm/
+*.xcresult
+
+# Python cache
+__pycache__/
+*.pyc
