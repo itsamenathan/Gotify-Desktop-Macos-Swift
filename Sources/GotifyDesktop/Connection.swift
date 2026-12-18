@@ -71,9 +71,11 @@ import GotifyCore
         }
         defer { timer.cancel() }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            // The pong handler can be called again with an error when the socket is
+            // cancelled, so only its first call may resume the continuation.
+            let once = ResumeOnce(continuation)
             ws.sendPing { error in
-                if let error { continuation.resume(throwing: error) }
-                else { continuation.resume() }
+                once.resume(with: error.map { .failure($0) } ?? .success(()))
             }
         }
     }
