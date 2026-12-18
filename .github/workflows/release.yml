@@ -2,8 +2,16 @@ name: Publish macOS release
 
 on:
   push:
+    branches:
+      - main
+    paths:
+      - Resources/Info.plist
     tags:
       - 'v*'
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -14,37 +22,61 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Validate version tag
-        shell: bash
-        run: |
-          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo 'Use a version tag such as v0.1.0.' >&2
-            exit 1
-          fi
-      - name: Run unit tests
-        run: swift test
-      - name: Build and package
-        shell: bash
-        run: |
-          scripts/build-app.sh release
-          app='.build/Gotify Desktop.app'
-          version="${GITHUB_REF_NAME#v}"
-          plutil -replace CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
-          plutil -replace CFBundleVersion -string "$GITHUB_RUN_NUMBER" "$app/Contents/Info.plist"
-          codesign --force --deep --sign - "$app"
-          codesign --verify --deep --strict --verbose=2 "$app"
-          archive="Gotify-Desktop-${GITHUB_REF_NAME}-macOS-arm64.dmg"
-          scripts/create-dmg.sh "$app" ".build/$archive"
-          (cd .build && shasum -a 256 "$archive" > "$archive.sha256")
-      - name: Publish release
+      - name: Choose version tag
+        id: version
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # A pushed tag names the release. A push to main releases the
+          # Info.plist version, once, when no release exists for it yet.
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="v$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)"
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Version tag $tag is not of the form v0.1.0." >&2
+            exit 1
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; nothing to publish."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Run unit tests
+        if: steps.version.outputs.publish == 'true'
+        run: swift test
+      - name: Build and package
+        if: steps.version.outputs.publish == 'true'
+        shell: bash
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          scripts/build-app.sh release
+          app='.build/Gotify Desktop.app'
+          version="${TAG#v}"
+          plutil -replace CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
+          plutil -replace CFBundleVersion -string "$GITHUB_RUN_NUMBER" "$app/Contents/Info.plist"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          archive="Gotify-Desktop-${TAG}-macOS-arm64.dmg"
+          scripts/create-dmg.sh "$app" ".build/$archive"
+          (cd .build && shasum -a 256 "$archive" > "$archive.sha256")
+      - name: Publish release
+        if: steps.version.outputs.publish == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
           cat > .build/release-notes.md <<EOF_NOTES
           Apple silicon, macOS 14 or later. Open the DMG and drag Gotify Desktop to Applications. This early release is ad-hoc signed and is not notarized. macOS may block the downloaded app. See the [opening instructions](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}#opening-a-downloaded-build) before running it.
           EOF_NOTES
-          archive="Gotify-Desktop-${GITHUB_REF_NAME}-macOS-arm64.dmg"
-          gh release create "$GITHUB_REF_NAME" ".build/$archive" ".build/$archive.sha256" \
-            --verify-tag --title "Gotify Desktop $GITHUB_REF_NAME" \
+          archive="Gotify-Desktop-${TAG}-macOS-arm64.dmg"
+          # Creates the tag at this commit when the run came from a push to main.
+          gh release create "$TAG" ".build/$archive" ".build/$archive.sha256" \
+            --target "$GITHUB_SHA" --title "Gotify Desktop $TAG" \
             --notes-file .build/release-notes.md --generate-notes

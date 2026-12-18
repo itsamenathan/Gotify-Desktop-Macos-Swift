@@ -85,14 +85,14 @@ GitHub Actions runs the unit tests, builds the release app on an Apple silicon r
 
 ## Publishing releases from a fork
 
-Enable GitHub Actions on your fork, then push a version tag from the commit you want to release. The tag must use the form `vMAJOR.MINOR.PATCH`.
+Enable GitHub Actions on your fork. To release, raise `CFBundleShortVersionString` in `Resources/Info.plist` and merge that change into `main`. The release workflow publishes the new version as tag `vMAJOR.MINOR.PATCH` on that commit, and skips versions that already have a release. You can also release any commit by pushing a version tag yourself:
 
 ```sh
 git tag v0.1.0
 git push origin v0.1.0
 ```
 
-The release workflow tests and builds the Apple silicon app, then creates a GitHub Release on the repository where the tag was pushed. It includes the drag-to-Applications DMG and a SHA-256 checksum. It uses GitHub's built-in token and requests `contents: write`; organization policies may restrict that permission. GitHub does not copy releases into forks, and Actions may need to be enabled explicitly for a fork. Change the version tag for each new release. These builds are ad-hoc signed and are not notarized.
+The release workflow tests and builds the Apple silicon app, then creates a GitHub Release on the repository where the version was pushed. It includes the drag-to-Applications DMG and a SHA-256 checksum. It uses GitHub's built-in token and requests `contents: write`; organization policies may restrict that permission. GitHub does not copy releases into forks, and Actions may need to be enabled explicitly for a fork. These builds are ad-hoc signed and are not notarized.
 
 ## Signing and limitations
 
